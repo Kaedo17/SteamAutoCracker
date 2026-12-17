@@ -168,3 +168,147 @@ jobs:
           else {
             gh release create $tag $zip $sha --target main --title $title --notes-file RELEASE_NOTES.md
           }
+
+  build-linux-release:
+    needs: build-release
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ startsWith(github.ref_name, 'build-smoke-') && github.ref_name || 'main' }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pyinstaller pytest
+
+      - name: Read application version
+        id: version
+        run: |
+          version=$(grep -oP 'VERSION = "\K[^"]+' steam_auto_cracker_gui.py | head -1)
+          if [ -z "$version" ]; then echo "Could not find VERSION" >&2; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "appimage=Steam.Auto.Cracker.GUI.v${version}.x86_64.AppImage" >> "$GITHUB_OUTPUT"
+          echo "clitar=steam_auto_cracker_cli-v${version}-linux.tar.gz" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests
+        run: python -m pytest tests -q
+
+      - name: Build one-file Linux GUI binary
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed \
+            --name steam_auto_cracker_gui \
+            --add-data "sac_emu:sac_emu" \
+            --add-data "Steamless_CLI:Steamless_CLI" \
+            --add-data "icon_hashtag.ico:." \
+            --collect-all tkinterdnd2 \
+            --collect-all ttkbootstrap \
+            --collect-all py7zr \
+            --runtime-hook ".github/runtime_hooks/ttkbootstrap_tk_constants.py" \
+            steam_auto_cracker_gui.py
+          test -f dist/steam_auto_cracker_gui
+
+      - name: Build maintenance CLI
+        run: |
+          pyinstaller --noconfirm --clean --onefile --console \
+            --name steam_auto_cracker_cli \
+            --collect-all py7zr \
+            sac_cli.py
+          test -f dist/steam_auto_cracker_cli
+
+      - name: Smoke test maintenance CLI
+        run: ./dist/steam_auto_cracker_cli --help
+
+      - name: Smoke test compiled GUI startup
+        run: |
+          xvfb-run -a ./dist/steam_auto_cracker_gui &
+          pid=$!
+          sleep 5
+          if ! kill -0 "$pid" 2>/dev/null; then
+            cat error.log error_tkinter.log 2>/dev/null || true
+            exit 1
+          fi
+          kill "$pid"; wait "$pid" 2>/dev/null || true
+
+      - name: Package AppImage
+        run: |
+          appdir="SteamAutoCracker.AppDir"
+          mkdir -p "$appdir/usr/bin" "$appdir/usr/share/icons/hicolor/256x256/apps" "$appdir/usr/share/applications"
+          cp dist/steam_auto_cracker_gui "$appdir/usr/bin/"
+          convert icon_hashtag.ico -resize 256x256 "$appdir/steamautocracker.png"
+          cp "$appdir/steamautocracker.png" "$appdir/usr/share/icons/hicolor/256x256/apps/"
+          cat > "$appdir/usr/share/applications/steam_auto_cracker_gui.desktop" <<'DESKTOP'
+          [Desktop Entry]
+          Type=Application
+          Name=SteamAutoCracker
+          Exec=steam_auto_cracker_gui
+          Icon=steamautocracker
+          Categories=Game;
+          DESKTOP
+          cp "$appdir/usr/share/applications/steam_auto_cracker_gui.desktop" "$appdir/"
+          cat > "$appdir/AppRun" <<'APPRUN'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/steam_auto_cracker_gui" "$@"
+          APPRUN
+          chmod +x "$appdir/AppRun"
+          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -O appimagetool
+          chmod +x appimagetool
+          mkdir -p release
+          ARCH=x86_64 ./appimagetool --no-applink "$appdir" "release/${{ steps.version.outputs.appimage }}"
+          test -f "release/${{ steps.version.outputs.appimage }}"
+
+      - name: Smoke test AppImage startup
+        run: |
+          xvfb-run -a "./release/${{ steps.version.outputs.appimage }}" --appimage-extract-and-run &
+          pid=$!
+          sleep 8
+          if ! kill -0 "$pid" 2>/dev/null; then
+            exit 1
+          fi
+          kill "$pid"; wait "$pid" 2>/dev/null || true
+
+      - name: Package CLI tarball
+        run: |
+          mkdir -p release
+          tar -czf "release/${{ steps.version.outputs.clitar }}" -C dist steam_auto_cracker_cli
+
+      - name: Write SHA-256 files
+        run: |
+          cd release
+          for f in "${{ steps.version.outputs.appimage }}" "${{ steps.version.outputs.clitar }}"; do
+            sha256sum "$f" | awk '{print $1 "  " $2}' > "$f.sha256"
+          done
+          ls -la; cat *.sha256
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SteamAutoCracker-${{ steps.version.outputs.version }}-linux
+          path: |
+            release/${{ steps.version.outputs.appimage }}
+            release/${{ steps.version.outputs.appimage }}.sha256
+            release/${{ steps.version.outputs.clitar }}
+            release/${{ steps.version.outputs.clitar }}.sha256
+          if-no-files-found: error
+
+      - name: Publish or update GitHub release
+        if: startsWith(github.ref_name, 'publish-v') || inputs.publish == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ steps.version.outputs.tag }}" \
+            "release/${{ steps.version.outputs.appimage }}" \
+            "release/${{ steps.version.outputs.appimage }}.sha256" \
+            "release/${{ steps.version.outputs.clitar }}" \
+            "release/${{ steps.version.outputs.clitar }}.sha256" \
+            --clobber
