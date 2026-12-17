@@ -245,7 +245,9 @@ jobs:
           appdir="SteamAutoCracker.AppDir"
           mkdir -p "$appdir/usr/bin" "$appdir/usr/share/icons/hicolor/256x256/apps" "$appdir/usr/share/applications"
           cp dist/steam_auto_cracker_gui "$appdir/usr/bin/"
-          convert icon_hashtag.ico -resize 256x256 "$appdir/steamautocracker.png"
+          # The .ico has three frames; IMv6 silently writes nothing (exit 0)
+          # for multi-frame input without a frame specifier. [2] is the largest.
+          convert "icon_hashtag.ico[2]" -resize 256x256 "$appdir/steamautocracker.png"
           cp "$appdir/steamautocracker.png" "$appdir/usr/share/icons/hicolor/256x256/apps/"
           cat > "$appdir/usr/share/applications/steam_auto_cracker_gui.desktop" <<'DESKTOP'
           [Desktop Entry]
