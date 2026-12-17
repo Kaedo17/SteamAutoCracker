@@ -207,6 +207,7 @@ jobs:
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed \
             --name steam_auto_cracker_gui \
+            --hidden-import PIL._tkinter_finder \
             --add-data "sac_emu:sac_emu" \
             --add-data "Steamless_CLI:Steamless_CLI" \
             --add-data "icon_hashtag.ico:." \
