@@ -168,6 +168,16 @@ jobs:
           assert "resolve_app_dir" in cli
           print("app dir regression OK")
 
+      - name: Regression test Linux Steamless flow
+        shell: python
+        run: |
+          from pathlib import Path
+          source = Path("steam_auto_cracker_gui.py").read_text(encoding="utf-8")
+          assert "steamless_missing_runtime" in source
+          assert ".NET 10 runtime on Linux" in source
+          assert "Steamless is Windows-only" not in source
+          print("linux steamless regression OK")
+
       - name: Regression test Steamless failure result
         shell: python
         run: |

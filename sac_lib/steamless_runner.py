@@ -6,7 +6,13 @@ import subprocess
 def _split_options(options):
     if not options:
         return []
-    return shlex.split(str(options), posix=False)
+    return shlex.split(str(options), posix=(os.name == "posix"))
+
+
+def steamless_missing_runtime(result):
+    """True when the .NET apphost reported a missing runtime."""
+    text = (result.get("stderr") or "") + (result.get("stdout") or "")
+    return "You must install .NET" in text
 
 
 def run_modern_steamless(executable, target, options="", timeout=180):

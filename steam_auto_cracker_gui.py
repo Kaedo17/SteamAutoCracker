@@ -45,7 +45,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
     from sac_lib.background import run_background
     from sac_lib.package_builder import build_crack_only_archive
     from sac_lib.run_result import classify_run_result
-    from sac_lib.steamless_runner import run_modern_steamless
+    from sac_lib.steamless_runner import run_modern_steamless, steamless_missing_runtime
     from sac_lib.tool_updater import (
         get_cached_gbe_dll,
         get_cached_gbe_metadata,
@@ -703,9 +703,15 @@ try: # Handles Python errors to write them to a log file so they can be reported
                         or get_resource_path(os.path.join("Steamless_CLI", "Steamless.CLI.exe"))
                     )
                     if os.name != "nt":
-                        update_logs("- Steamless is Windows-only; skipping this executable on the current platform.")
-                        root.update()
-                        continue
+                        # Linux: only the cached native Steamless binary can run.
+                        # The bundled Steamless_CLI/Steamless.CLI.exe is Windows-only.
+                        if not cached_steamless:
+                            update_logs(
+                                f"- No updated Steamless found for Linux; skipping {fileName}. "
+                                "Use Settings -> Update Steamless (requires the .NET 10 runtime on Linux)."
+                            )
+                            root.update()
+                            continue
 
                     # Modern verified Steamless releases can process the original path
                     # in-place, so SAC no longer needs to temporarily move the EXE.
@@ -751,6 +757,21 @@ try: # Handles Python errors to write them to a log file so they can be reported
                                     os.remove(fileLocation)
 
                                 shutil.move(unpacked_path, fileLocation)
+                                root.update()
+                                continue
+
+                            if os.name != "nt":
+                                steamless_failed += 1
+                                detail = (result["stderr"] or result["stdout"]).strip()
+                                if steamless_missing_runtime(result):
+                                    update_logs(
+                                        f"- Steamless needs the .NET 10 runtime on Linux; skipping {fileName}. "
+                                        "Install the .NET 10 runtime, or continue without Steamless."
+                                    )
+                                else:
+                                    update_logs(f"- Steamless did not unpack {fileName}; skipping on Linux.")
+                                    if detail:
+                                        update_logs("\n  " + detail.splitlines()[-1])
                                 root.update()
                                 continue
 
