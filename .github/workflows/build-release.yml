@@ -267,7 +267,7 @@ jobs:
           wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -O appimagetool
           chmod +x appimagetool
           mkdir -p release
-          ARCH=x86_64 ./appimagetool --no-applink "$appdir" "release/${{ steps.version.outputs.appimage }}"
+          ARCH=x86_64 ./appimagetool "$appdir" "release/${{ steps.version.outputs.appimage }}"
           test -f "release/${{ steps.version.outputs.appimage }}"
 
       - name: Smoke test AppImage startup
