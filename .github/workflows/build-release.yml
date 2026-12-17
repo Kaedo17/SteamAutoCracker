@@ -215,6 +215,7 @@ jobs:
             --collect-all ttkbootstrap \
             --collect-all py7zr \
             --runtime-hook ".github/runtime_hooks/ttkbootstrap_tk_constants.py" \
+            --runtime-hook ".github/runtime_hooks/tcl_module_path.py" \
             steam_auto_cracker_gui.py
           test -f dist/steam_auto_cracker_gui
 

@@ -178,6 +178,17 @@ jobs:
           assert "Steamless is Windows-only" not in source
           print("linux steamless regression OK")
 
+      - name: Regression test Tcl module path hook
+        shell: python
+        run: |
+          from pathlib import Path
+          hook = Path(".github/runtime_hooks/tcl_module_path.py").read_text(encoding="utf-8")
+          assert "TCL8_6_TM_PATH" in hook
+          assert '"_tcl_data", "tcl8"' in hook
+          release = Path(".github/workflows/build-release.yml").read_text(encoding="utf-8")
+          assert "tcl_module_path.py" in release
+          print("tcl module path hook regression OK")
+
       - name: Regression test Steamless failure result
         shell: python
         run: |
