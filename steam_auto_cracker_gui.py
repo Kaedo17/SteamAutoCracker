@@ -32,6 +32,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
     import configparser
     import subprocess
     from sac_lib.get_file_version import GetFileVersion
+    from sac_lib.paths import resolve_app_dir
     from sac_lib.steam_store import (
         SteamStoreClient,
         SteamStoreError,
@@ -94,7 +95,9 @@ try: # Handles Python errors to write them to a log file so they can be reported
     def get_app_dir():
         """Directory for writable user files such as config and logs."""
         if getattr(sys, "frozen", False):
-            return os.path.dirname(sys.executable)
+            return resolve_app_dir(
+                True, os.path.dirname(sys.executable), os.path.dirname(os.path.abspath(__file__))
+            )
         return os.path.dirname(os.path.abspath(__file__))
 
     def get_resource_path(relative_path):
@@ -1725,7 +1728,15 @@ except Exception:
     # Handle Python errors. Keep this independent of helpers defined inside the try block,
     # because an import failure can happen before those helpers exist.
     print("\n[!!!] A Python error occurred! Writing the error to the error.log file.\n---")
-    error_base = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
+    try:
+        from sac_lib.paths import resolve_app_dir as _resolve_app_dir
+        error_base = _resolve_app_dir(
+            getattr(sys, "frozen", False),
+            os.path.dirname(sys.executable),
+            os.path.dirname(os.path.abspath(__file__)),
+        )
+    except Exception:
+        error_base = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(error_base, "error.log"), "w", encoding="utf-8") as errorFile:
         errorFile.write(f"SteamAutoCracker GUI v{VERSION}\n---\nA Python error occurred!\nPlease report it on GitHub or cs.rin.ru\nMake sure to blank any personal detail.\n---\n\n")
         traceback.print_exc(file=errorFile)

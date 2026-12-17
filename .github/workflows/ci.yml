@@ -157,6 +157,17 @@ jobs:
           assert "launch compatibility has NOT been verified" in source
           assert "Restore original files" in source
           print("completion status regression OK")
+
+      - name: Regression test AppImage-safe app dir
+        shell: python
+        run: |
+          from pathlib import Path
+          source = Path("steam_auto_cracker_gui.py").read_text(encoding="utf-8")
+          assert "resolve_app_dir" in source
+          cli = Path("sac_cli.py").read_text(encoding="utf-8")
+          assert "resolve_app_dir" in cli
+          print("app dir regression OK")
+
       - name: Regression test Steamless failure result
         shell: python
         run: |

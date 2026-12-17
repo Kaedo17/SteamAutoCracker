@@ -15,6 +15,7 @@ from sac_lib.steam_install import (
     validate_game_folder,
 )
 from sac_lib.steam_store import SteamStoreClient, SteamStoreError
+from sac_lib.paths import resolve_app_dir
 from sac_lib.tool_updater import update_gbe_fork, update_steamless
 
 
@@ -23,7 +24,14 @@ def _print_json(value):
 
 
 def _default_cache():
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "tool_cache")
+    return os.path.join(
+        resolve_app_dir(
+            getattr(sys, "frozen", False),
+            os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else "",
+            os.path.dirname(os.path.abspath(__file__)),
+        ),
+        "tool_cache",
+    )
 
 
 def cmd_list_installed(args):
