@@ -70,6 +70,7 @@ pyinstaller --noconfirm --clean --onefile --windowed \
   --collect-all ttkbootstrap \
   --collect-all py7zr \
   --runtime-hook ".github/runtime_hooks/ttkbootstrap_tk_constants.py" \
+  --runtime-hook ".github/runtime_hooks/tcl_module_path.py" \
   steam_auto_cracker_gui.py
 ```
 
@@ -102,3 +103,7 @@ Steamless on Linux uses the native Steamless-KR build (downloaded by the in-app 
 `.github/workflows/build-release.yml` installs dependencies, builds both executables, smoke-tests the CLI, launches the compiled GUI to catch startup crashes, creates the ZIP/checksum, uploads the artifact and publishes from `publish-v*` branches.
 
 The ZIP contains both executables plus README, CHANGELOG and LICENSE.
+
+The `tcl_module_path` hook is required on Linux: without it the frozen app only finds Tcl modules
+(such as `msgcat`, which ttkbootstrap needs at startup) if the host system happens to have Tcl 8
+installed, and crashes on distros that ship only Tcl 9.
