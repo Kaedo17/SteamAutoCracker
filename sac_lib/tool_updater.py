@@ -3,6 +3,8 @@ import json
 import os
 import shutil
 import subprocess
+import sys
+import tarfile
 import tempfile
 import zipfile
 from pathlib import Path
@@ -89,6 +91,20 @@ def _extract_zip(archive, destination):
         for info in zf.infolist():
             _safe_join(destination, info.filename)
         zf.extractall(destination)
+
+
+def _extract_tar_gz(archive, destination):
+    with tarfile.open(archive, "r:gz") as tar:
+        for member in tar.getmembers():
+            _safe_join(destination, member.name)
+        tar.extractall(destination)
+
+
+def _steamless_asset_names(tag, platform_name=None):
+    platform_name = sys.platform if platform_name is None else platform_name
+    if "linux" in platform_name:
+        return [f"Steamless-{tag}-linux.tar.gz"]
+    return [f"Steamless-{tag}-windows.zip"]
 
 
 def _extract_7z(archive, destination):
@@ -308,8 +324,8 @@ def update_gbe_fork(cache_root):
 def update_steamless(cache_root):
     release = _latest_release("K0oRui/Steamless-KR")
     tag = release["tag_name"]
-    asset_name = f"Steamless-{tag}-windows.zip"
-    asset = _pick_asset(release, [asset_name])
+    asset = _pick_asset(release, _steamless_asset_names(tag))
+    is_tar_gz = asset["name"].endswith(".tar.gz")
 
     target = steamless_cache_dir(cache_root)
     staging = target + ".staging"
@@ -325,16 +341,25 @@ def update_steamless(cache_root):
                 asset.get("size") or 0,
                 asset.get("digest") or "",
             )
-            _extract_zip(archive, staging)
+            if is_tar_gz:
+                _extract_tar_gz(archive, staging)
+            else:
+                _extract_zip(archive, staging)
 
-        executable = (
-            _find_file(staging, "Steamless.CLI.exe")
-            or _find_file(staging, "Steamless.exe")
-        )
+        if is_tar_gz:
+            executable = _find_file(staging, "Steamless.CLI")
+        else:
+            executable = (
+                _find_file(staging, "Steamless.CLI.exe")
+                or _find_file(staging, "Steamless.exe")
+            )
         if not executable:
             raise ToolUpdateError(
-                "Steamless release did not contain a Windows executable"
+                "Steamless release did not contain a usable executable"
             )
+        if is_tar_gz:
+            # The Linux tarball ships without the execute bit.
+            os.chmod(executable, 0o755)
 
         relative_executable = os.path.relpath(executable, staging)
         metadata = {
