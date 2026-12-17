@@ -109,6 +109,14 @@ def discover_steam_roots(extra_roots=None):
         r"C:\Program Files\Steam",
     ])
 
+    if os.name != "nt":
+        candidates.extend([
+            os.path.expanduser("~/.steam/steam"),
+            os.path.expanduser("~/.local/share/Steam"),
+            os.path.expanduser("~/.var/app/com.valvesoftware.Steam/.local/share/Steam"),
+            "/snap/steam/common/.local/share/Steam",
+        ])
+
     if extra_roots:
         candidates.extend(extra_roots)
 
