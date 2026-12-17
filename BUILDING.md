@@ -57,11 +57,12 @@ python -m pip install -r requirements.txt
 python -m pip install pyinstaller
 ```
 
-GUI (note the colon-separated `--add-data` on Linux):
+GUI (note the colon-separated `--add-data` on Linux; the hidden import is required because the frozen `_imagingtk` extension loads `PIL._tkinter_finder` at startup and PyInstaller does not collect it automatically):
 
 ```bash
 pyinstaller --noconfirm --clean --onefile --windowed \
   --name steam_auto_cracker_gui \
+  --hidden-import PIL._tkinter_finder \
   --add-data "sac_emu:sac_emu" \
   --add-data "Steamless_CLI:Steamless_CLI" \
   --add-data "icon_hashtag.ico:." \
@@ -81,10 +82,11 @@ pyinstaller --noconfirm --clean --onefile --console \
   sac_cli.py
 ```
 
-AppImage packaging: place the GUI binary in an AppDir (`usr/bin/steam_auto_cracker_gui`), add a `.desktop` file and an `AppRun` script that execs the binary, convert `icon_hashtag.ico` to a 256x256 PNG for the icon, then run:
+AppImage packaging: place the GUI binary in an AppDir (`usr/bin/steam_auto_cracker_gui`), add a `.desktop` file and an `AppRun` script that execs the binary, convert the icon with an explicit frame specifier (`icon_hashtag.ico[2]` is the largest frame; ImageMagick 6 silently writes nothing for the multi-frame file without one), then run:
 
 ```bash
-ARCH=x86_64 ./appimagetool --no-applink SteamAutoCracker.AppDir Steam.Auto.Cracker.GUI.vX.Y.Z.x86_64.AppImage
+convert "icon_hashtag.ico[2]" -resize 256x256 steamautocracker.png
+ARCH=x86_64 ./appimagetool SteamAutoCracker.AppDir Steam.Auto.Cracker.GUI.vX.Y.Z.x86_64.AppImage
 ```
 
 CLI tarball:
