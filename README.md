@@ -11,13 +11,19 @@ This keeps the original Python/Tkinter project and adds fixes and features from 
 
 ## Download
 
-Get the latest Windows build from [Releases](https://github.com/wefalltomorrow/SteamAutoCracker/releases/latest).
+Get the latest release from [Releases](https://github.com/wefalltomorrow/SteamAutoCracker/releases/latest).
 
-The ZIP contains:
+The Windows ZIP contains:
 
 - `steam_auto_cracker_gui.exe`
 - `steam_auto_cracker_cli.exe`
 - README, changelog and license
+
+The Linux release contains:
+
+- `Steam.Auto.Cracker.GUI.vX.Y.Z.x86_64.AppImage` — make it executable and double-click to run. If your system lacks FUSE, run it as `./Steam.Auto.Cracker.GUI.vX.Y.Z.x86_64.AppImage --appimage-extract-and-run`.
+- `steam_auto_cracker_cli-vX.Y.Z-linux.tar.gz` — extract and run `./steam_auto_cracker_cli`.
+- SHA-256 files for both.
 
 ## Features
 
@@ -72,6 +78,8 @@ Settings has manual update buttons for:
 
 Downloads go into `tool_cache` next to SAC. The updater checks the release asset size and SHA-256 digest when GitHub provides one, validates the extracted files, and keeps the bundled copies as fallbacks.
 
+On Linux the Steamless updater downloads the native Steamless-KR Linux build.
+
 Steamless-KR currently needs .NET 9. If the updated build cannot run, SAC falls back to the bundled compatibility version.
 
 ## Restore
@@ -115,7 +123,8 @@ Restore is a dry run unless `--yes` is supplied.
 
 ### Compiled build
 
-- 64-bit Windows
+- 64-bit Windows, or 64-bit Linux (x86_64)
+- Linux: Steamless DRM removal additionally requires the .NET 10 runtime; everything else works without it.
 - Internet connection for Steam metadata and optional tool updates
 
 ### Running from source

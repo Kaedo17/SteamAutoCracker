@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Universal Linux build: `Steam.Auto.Cracker.GUI.vX.Y.Z.x86_64.AppImage` (GUI, runs on any modern x86_64 distro) and `steam_auto_cracker_cli-vX.Y.Z-linux.tar.gz`, published alongside the Windows ZIP.
+- Linux Steam library detection: native (`~/.steam/steam`, `~/.local/share/Steam`), Flatpak and Snap installs.
+- Linux Steamless support via the native Steamless-KR build; requires the .NET 10 runtime on the host. Without it SAC logs a clear message and continues with the Steam API replacement.
+- Config, logs and `tool_cache` move to `~/.config/SteamAutoCracker` when running from a read-only AppImage.
+
+### Changed
+
+- The Steamless updater downloads the platform-appropriate asset (Linux tar.gz on Linux, Windows zip on Windows).
+
 ## 2.4.1-wft.1 — 2026-10-01
 
 ### Fixed
